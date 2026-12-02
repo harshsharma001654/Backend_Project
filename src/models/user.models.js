@@ -60,15 +60,15 @@ userSchema.methods.isPasswordCorrect=async function(password){
 
 userSchema.methods.generateAccessToken=function(){
     jwt.sign(
-        {
+        {//Payload
             _id:this._id,
             username:this.username,
             email:this.email,
             fullName:this.fullName
         },
-        process.env.ACCESS_TOKEN_SECRET,
+        process.env.ACCESS_TOKEN_SECRET,//secret key
         {
-            expiresIn:ACCESS_TOKEN_EXPIRY
+            expiresIn:ACCESS_TOKEN_EXPIRY//expiry key
         }
     )
 }

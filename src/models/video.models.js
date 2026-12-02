@@ -1,6 +1,9 @@
 import mongoose,{Schema} from "mongoose"
 import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2"
 
+//aggregate - complex query to select specific video
+//pagination - divide the videos we have to send in different pages to avoid load
+
 const videoSchema=new Schema({
     videoFile:{
         type:String,  //cloudinary url
