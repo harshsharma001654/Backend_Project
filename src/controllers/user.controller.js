@@ -3,7 +3,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { User } from "../models/user.models.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import { TokenExpiredError } from "jsonwebtoken";
+//import { TokenExpiredError } from "jsonwebtoken";
 
 
 
@@ -20,9 +20,14 @@ const generateAccessTokenAndRefreshToken=async (userId)=>{
 
         return {accessToken,refreshToken};
     } 
-    catch (error) {
-        throw new ApiError(500,"something went wrong while generating access and refresh tokens")
-    }
+   catch (error) {
+    console.log("TOKEN ERROR:", error);
+
+    throw new ApiError(
+        500,
+        error.message
+    );
+}
 }
 
 
@@ -101,7 +106,7 @@ const loginUser=asyncHandler(async (req,res)=>{
 
     const {username,email,password}=req.body;
 
-    if(!username && !email) throw new ApiError(400,"username or email is required");
+    if(!(username || email)) throw new ApiError(400,"username or email is required");
 
 
     const user=await User.findOne({
@@ -119,12 +124,58 @@ const loginUser=asyncHandler(async (req,res)=>{
 
     const {accessToken,refreshToken} = await generateAccessTokenAndRefreshToken(user._id);
 
-    const loggedInUser = await User.findById(user._id);// 'user' does not has refreshToken but 'loggedInUser' has refreshToken 
+    const loggesInUser=await User.findById(user._id).select("-password -refreshToken");// 'user' does not has refreshToken but 'loggedInUser' has refreshToken 
 
+    
+    const options = {
+        httpOnly:true, // httpOnly: not accessible to frontend JavaScript
+        secure:true // secure: sent only over HTTPS
+    }
+
+    return res
+    .status(200)
+    .cookie("accessToken",accessToken)
+    .cookie("refreshToken",refreshToken)
+    .json(
+        new ApiResponse(
+            200,
+            {
+                user:loggesInUser, accessToken,
+                    refreshToken
+            },
+            "user logged in successfully"
+        )
+    )
+})
+
+const logoutUser = asyncHandler(async(req,res)=>{
+    await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $set:{
+                refreshToken:undefined
+            }
+        },
+        {
+            new:true//now updated new value is sent to the client
+        }
+    )
+
+    const options = {
+        httpOnly:true, 
+        secure:true 
+    }
+
+    res
+    .status(200)
+    .clearCookie("accessToken",options)
+    .clearCookie("refreshToken",options)
+    .json(new ApiResponse(200,{},"user logged out"))
 
 })
 
 export {
     registerUser,
-    loginUser
+    loginUser,
+    logoutUser
 }
